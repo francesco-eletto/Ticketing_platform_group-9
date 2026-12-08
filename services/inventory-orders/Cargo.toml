@@ -13,14 +13,13 @@ tower-http = { version = "0.6", features = ["cors"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 dotenvy = "0.15"
-tokio-stream = { version = "0.1", features = ["sync"] }
 validator = { version = "0.21", features = ["derive"] }
 sqlx = { version = "0.9", default-features = false, features = [
     "runtime-tokio", "tls-rustls", "postgres", "macros", "migrate", "chrono",
 ] }
 async-trait = "0.1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
-# Used from part B: a PostgreSQL started by the tests themselves
-testcontainers-modules = { version = "0.15", features = ["postgres"] }
+wiremock = "0.6"

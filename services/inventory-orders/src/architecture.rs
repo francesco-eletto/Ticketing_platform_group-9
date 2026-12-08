@@ -1,11 +1,9 @@
-//! The dependency rules of the layers (L15, slide 31), checked by `cargo test` on the
-//! source of the modules: the handlers are in `events.rs` and `holds.rs`, the error
-//! mapping in `error.rs`, the use cases in `service.rs`, the adapters on PostgreSQL in `store.rs`.
+//! Architectural dependency rules between layers, verified by `cargo test`:
+//! - HTTP handlers live in `holds.rs` and error mapping in `error.rs`
+//! - Domain types and use cases live in `domain.rs` and `service.rs`
+//! - PostgreSQL adapters live in `store.rs` and the outbound Catalogue HTTP client in `catalogue_client.rs`
 //!
-//! A rule fails when a line of code, comments excluded, names something that the layer
-//! must not use: a name such as `store` matches any part of a path or of a field access
-//! (`crate::store::Store`, `app.store`); a path such as `crate::error` matches that path
-//! and everything inside it.
+//! A rule fails when a line of code (excluding comments) references a forbidden module or type.
 
 fn check(files: &[(&str, &str)], forbidden: &[&str]) {
     let mut violations = Vec::new();
@@ -38,7 +36,7 @@ fn the_handlers_reach_the_data_only_through_the_services() {
             ("holds.rs", include_str!("holds.rs")),
             ("error.rs", include_str!("error.rs")),
         ],
-        &["store", "EventRepository", "HoldRepository"],
+        &["store", "HoldRepository", "catalogue_client", "CatalogueClient", "reqwest"],
     );
 }
 
@@ -46,7 +44,14 @@ fn the_handlers_reach_the_data_only_through_the_services() {
 fn the_services_and_the_domain_know_nothing_of_http() {
     check(
         &[("service.rs", include_str!("service.rs")), ("domain.rs", include_str!("domain.rs"))],
-        &["axum", "tower_http", "crate::events", "crate::holds", "crate::error"],
+        &[
+            "axum",
+            "tower_http",
+            "reqwest",
+            "crate::holds",
+            "crate::error",
+            "crate::catalogue_client",
+        ],
     );
 }
 

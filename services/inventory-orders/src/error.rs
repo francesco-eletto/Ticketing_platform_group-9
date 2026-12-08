@@ -13,32 +13,38 @@ use validator::{Validate, ValidationErrors};
 
 use crate::service::StoreError;
 
-/// A failure, classified by the status class of the policy table.
+/// A failure, classified by HTTP status and RFC 9457 problem type.
 pub enum AppError {
-    /// The request cannot be read: malformed body, unknown or missing field, wrong type.
+    /// The request cannot be read: malformed body, unknown or missing field, wrong type (400).
     Malformed(String),
-    /// The URL names nothing.
+    /// The target resource does not exist (404).
     NotFound(String),
-    /// The request is valid, but the state of the resource does not allow it.
+    /// The request is valid, but the current state of the resource forbids it (409).
     Conflict(String),
-    /// The request is well formed, but a value cannot be processed.
+    /// The request is well formed, but a domain rule refuses a value (422).
     Invalid(String),
-    /// Some fields of the body are not valid: a 422 with one entry of `errors` for each.
+    /// One or more fields of the body failed validation (422 with `errors` array).
     InvalidFields(Vec<FieldError>),
-    /// Any other status, for example 405 or 415: the problem type stays `about:blank`.
+    /// An upstream dependency (e.g. Catalogue) is unreachable or returned 5xx (503).
+    UpstreamUnavailable(String),
+    /// An upstream dependency did not respond within the configured timeout (504).
+    UpstreamTimeout(String),
+    /// Any other HTTP status (e.g. 405, 415, 500): problem `type` defaults to `about:blank`.
     Other(StatusCode, String),
 }
 
-/// The database refused a statement, or could not be reached: a 500, with the cause in the log
-/// only.
+/// Database failures become 500 responses; the underlying cause is logged only.
 impl From<StoreError> for AppError {
     fn from(e: StoreError) -> AppError {
         tracing::error!("the database could not complete the request: {e:?}");
-        AppError::Other(StatusCode::INTERNAL_SERVER_ERROR, "the database could not complete the request".to_string())
+        AppError::Other(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "the database could not complete the request".to_string(),
+        )
     }
 }
 
-/// One entry of the member `errors` of a 422 (L16, slide 12).
+/// One entry of the `errors` array in a 422 validation response.
 #[derive(Debug, Serialize)]
 pub struct FieldError {
     pub field: String,
@@ -47,7 +53,7 @@ pub struct FieldError {
 }
 
 impl AppError {
-    /// A value of the field `field` that a type refused, with the reason given by the type.
+    /// Builds a 422 response for a single invalid field value.
     pub fn field(field: &str, detail: String) -> AppError {
         AppError::InvalidFields(vec![FieldError {
             field: field.to_string(),
@@ -73,14 +79,26 @@ impl IntoResponse for AppError {
             let status = StatusCode::UNPROCESSABLE_ENTITY;
             return (status, [(header::CONTENT_TYPE, "application/problem+json")], body.to_string()).into_response();
         }
+
         let (status, slug, detail) = match self {
             AppError::Malformed(d) => (StatusCode::BAD_REQUEST, Some(("malformed-request", "Malformed request")), d),
             AppError::NotFound(d) => (StatusCode::NOT_FOUND, Some(("not-found", "Not found")), d),
             AppError::Conflict(d) => (StatusCode::CONFLICT, Some(("conflict", "Conflict")), d),
             AppError::Invalid(d) => (StatusCode::UNPROCESSABLE_ENTITY, Some(("validation", "Validation failed")), d),
+            AppError::UpstreamUnavailable(d) => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Some(("upstream-unavailable", "Upstream service unavailable")),
+                d,
+            ),
+            AppError::UpstreamTimeout(d) => (
+                StatusCode::GATEWAY_TIMEOUT,
+                Some(("upstream-timeout", "Upstream service timed out")),
+                d,
+            ),
             AppError::Other(status, d) => (status, None, d),
-            AppError::InvalidFields(_) => unreachable!("answered above"),
+            AppError::InvalidFields(_) => unreachable!("handled above"),
         };
+
         let body = match slug {
             Some((slug, title)) => json!({
                 "type": format!("https://tickets.example.com/problems/{slug}"),
@@ -94,6 +112,7 @@ impl IntoResponse for AppError {
                 "detail": detail,
             }),
         };
+
         (status, [(header::CONTENT_TYPE, "application/problem+json")], body.to_string()).into_response()
     }
 }
@@ -109,7 +128,6 @@ impl From<JsonRejection> for AppError {
     }
 }
 
-/// Every violation of the `#[validate(...)]` rules of a body, with the code that the rule declares.
 impl From<ValidationErrors> for AppError {
     fn from(errors: ValidationErrors) -> AppError {
         let mut list = Vec::new();
@@ -126,9 +144,8 @@ impl From<ValidationErrors> for AppError {
     }
 }
 
-/// A JSON body that has passed its `#[validate(...)]` rules (L16, slides 15-16). Its rejection
-/// is an `AppError`: a body that cannot be read is a 400, as with `Json`, and a body that breaks
-/// some rules is a 422 that lists all of them.
+/// Extractor that deserializes a JSON body and runs `validator` rules,
+/// mapping failures directly to `AppError` (400 or 422).
 pub struct ValidatedJson<T>(pub T);
 
 impl<S, T> FromRequest<S> for ValidatedJson<T>
@@ -157,12 +174,10 @@ impl From<PathRejection> for AppError {
     }
 }
 
-/// The answer to a path that matches no route.
 pub async fn no_route() -> AppError {
     AppError::NotFound("no resource at this path".to_string())
 }
 
-/// The answer to a known path called with a method it does not support.
 pub async fn wrong_method() -> AppError {
     AppError::Other(StatusCode::METHOD_NOT_ALLOWED, "method not supported on this path".to_string())
 }
