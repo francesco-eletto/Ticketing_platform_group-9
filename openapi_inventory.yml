@@ -147,6 +147,12 @@ paths:
       responses:
         '201':
           description: Hold successfully created.
+          headers:
+            Location:
+              description: URI of the created hold resourced.
+              schema:
+                type: string
+                example: "/api/v1/holds/9988"
           content:
             application/json:
               schema:
@@ -212,6 +218,98 @@ paths:
                 instance: "/holds"
                 code: "internal_server_error"
 
+  /holds/{id_hold}:
+    get:
+      summary: Retrieve Hold
+      description: Returns the details and expiration timestamp of a specific temporary seat block.
+      operationId: getHoldById
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id_hold
+          in: path
+          description: Unique ID of the hold.
+          required: true
+          schema:
+            type: string
+            example: "9988"
+      responses:
+        '200':
+          description: Hold successfully retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoldResponse'
+              example:
+                id_hold: "9988"
+                expiration_timestamp: "2026-11-14T12:44:00Z"
+                seats: ["5001", "5002"]
+        '400':
+          description: Malformed id_hold path parameter.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: "about:blank"
+                title: "Bad Request"
+                status: 400
+                detail: "Invalid format for path parameter id_hold."
+                instance: "/holds/abc"
+                code: "bad_request"
+        '401':
+          description: Missing or invalid JWT bearer token.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: "http://localhost:8081/errors/unauthorized"
+                title: "Unauthorized"
+                status: 401
+                detail: "Missing or invalid bearer token."
+                instance: "/holds/9988"
+                code: "unauthorized"
+        '403':
+          description: Authenticated caller is not authorized to access this hold.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: "http://localhost:8081/errors/forbidden"
+                title: "Forbidden"
+                status: 403
+                detail: "Access denied to another user's hold."
+                instance: "/holds/9988"
+                code: "forbidden"
+        '404':
+          description: Hold not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: "http://localhost:8081/errors/hold-not-found"
+                title: "Hold Not Found"
+                status: 404
+                detail: "Hold 9988 does not exist."
+                instance: "/holds/9988"
+                code: "hold_not_found"
+        '500':
+          description: Internal server error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: "http://localhost:8081/errors/internal-server-error"
+                title: "Internal Server Error"
+                status: 500
+                detail: "An unexpected internal error occurred."
+                instance: "/holds/9988"
+                code: "internal_server_error"
+
   /orders:
     post:
       summary: Checkout and Order Creation
@@ -243,6 +341,12 @@ paths:
       responses:
         '201':
           description: Order created, pending payment.
+          headers:
+            Location:
+              description: URI of the created order resource.
+              schema:
+                type: string
+                example: "/api/v1/orders/12345"
           content:
             application/json:
               schema:
@@ -457,6 +561,7 @@ components:
         - title
         - status
         - detail
+        - instance
       properties:
         type:
           type: string

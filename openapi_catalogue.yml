@@ -120,6 +120,7 @@ components:
       description: Paginated response for the event list.
       required:
         - items
+        - next_cursor
         - limit
       properties:
         items:
@@ -128,8 +129,8 @@ components:
           items:
             $ref: '#/components/schemas/EventSummary'
         next_cursor:
-          type: string
-          description: Cursor pointing to the next page of results. Omitted if there are no more results.
+          type: ["string", "null"]
+          description: Cursor to fetch the next page, or null if this is the last page.
         limit:
           type: integer
           description: Maximum number of items returned in this page.
@@ -142,6 +143,7 @@ components:
         - title
         - status
         - detail
+        - instance
       properties:
         type:
           type: string
@@ -201,11 +203,14 @@ paths:
             type: string
         - name: limit
           in: query
-          description: Maximum number of items to return.
+          description: Maximum number of items to return per page.
           required: false
           schema:
             type: integer
+            minimum: 1
+            maximum: 200
             default: 20
+            example: 20
       responses:
         '200':
           description: List of events successfully retrieved.
@@ -240,6 +245,23 @@ paths:
                 detail: "Invalid limit parameter format."
                 instance: "/events"
                 code: "bad_request"
+        '422':
+          description: Semantically invalid query parameter (e.g., negative limit or invalid cursor).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: "http://localhost:8080/errors/validation"
+                title: "Validation Failed"
+                status: 422
+                detail: "One or more query parameters failed validation."
+                instance: "/api/v1/events"
+                code: "validation_failed"
+                errors:
+                  - field: "limit"
+                    code: "out_of_range"
+                    detail: "Must be between 1 and 200."
         '500':
           description: Internal server error.
           content:

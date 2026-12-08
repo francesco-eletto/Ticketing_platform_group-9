@@ -74,7 +74,7 @@ paths:
                 status: 400
                 detail: "Invalid format for limit query parameter. Expected integer."
                 instance: "/api/v1/users/usr_1042/notifications"
-                code: "invalid_parameter"
+                code: "bad_request"
         '401':
           description: Missing or invalid JWT bearer token.
           content:
@@ -82,7 +82,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/unauthorized"
+                type: "http://localhost:8084/errors/unauthorized"
                 title: "Unauthorized"
                 status: 401
                 detail: "Missing or invalid bearer token."
@@ -95,7 +95,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/forbidden"
+                type: "http://localhost:8084/errors/forbidden"
                 title: "Forbidden"
                 status: 403
                 detail: "Access denied to another user's notification logs."
@@ -108,7 +108,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/validation"
+                type: "http://localhost:8084/errors/validation"
                 title: "Validation Failed"
                 status: 422
                 detail: "One or more query parameters failed validation."
@@ -125,12 +125,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/internal-server-error"
+                type: "http://localhost:8084/errors/internal-server-error"
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
                 instance: "/api/v1/users/usr_1042/notifications"
-                code: "internal_error"
+                code: "internal_server_error"
 
   /notifications/{id_notification}:
     get:
@@ -170,7 +170,7 @@ paths:
                 status: 400
                 detail: "Malformed notification identifier."
                 instance: "/api/v1/notifications/%ZZ"
-                code: "invalid_parameter"
+                code: "bad_request"
         '401':
           description: Missing or invalid JWT bearer token.
           content:
@@ -178,7 +178,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/unauthorized"
+                type: "http://localhost:8084/errors/unauthorized"
                 title: "Unauthorized"
                 status: 401
                 detail: "Missing or invalid bearer token."
@@ -191,7 +191,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/notification-not-found"
+                type: "http://localhost:8084/errors/notification-not-found"
                 title: "Notification Not Found"
                 status: 404
                 detail: "Notification ntf_7001 does not exist."
@@ -204,12 +204,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/internal-server-error"
+                type: "http://localhost:8084/errors/internal-server-error"
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
                 instance: "/api/v1/notifications/ntf_7001"
-                code: "internal_error"
+                code: "internal_server_error"
 
   /notifications:
     post:
@@ -234,7 +234,7 @@ paths:
             example:
               id_user: "usr_1042"
               notification_type: "SUCCESS"
-              id_ticket: "tkt_3001"
+              text: "Your ticket has been successfully confirmed."
       responses:
         '201':
           description: Notification dispatched and logged successfully.
@@ -274,7 +274,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/unauthorized"
+                type: "http://localhost:8084/errors/unauthorized"
                 title: "Unauthorized"
                 status: 401
                 detail: "Missing or invalid bearer token."
@@ -287,7 +287,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/forbidden"
+                type: "http://localhost:8084/errors/forbidden"
                 title: "Forbidden"
                 status: 403
                 detail: "Caller lacks permission to trigger notifications for this user."
@@ -300,7 +300,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/idempotency-in-flight"
+                type: "http://localhost:8084/errors/idempotency-in-flight"
                 title: "Request In Flight"
                 status: 409
                 detail: "A notification dispatch with this Idempotency-Key is currently being processed."
@@ -313,7 +313,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/validation"
+                type: "http://localhost:8084/errors/validation"
                 title: "Validation Failed"
                 status: 422
                 detail: "One or more request fields failed validation."
@@ -321,7 +321,7 @@ paths:
                 code: "validation_failed"
                 errors:
                   - field: "notification_type"
-                    code: "unsupported_channel"
+                    code: "invalid_notification_type"
                     detail: "Must be one of: SUCCESS, INFO, ERROR."
         '500':
           description: Internal server error.
@@ -330,12 +330,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/internal-server-error"
+                type: "http://localhost:8084/errors/internal-server-error"
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
                 instance: "/api/v1/notifications"
-                code: "internal_error"
+                code: "internal_server_error"
 
 components:
   securitySchemes:
@@ -401,6 +401,7 @@ components:
       required:
         - id_user
         - notification_type
+        - text
       additionalProperties: false
       properties:
         id_user:
@@ -411,10 +412,9 @@ components:
           type: string
           enum: [SUCCESS, INFO, ERROR]
           description: Semantic category of the notification.
-        id_ticket:
+        text:
           type: string
-          minLength: 1
-          description: Identifier of the ticket to attach or reference in the notification.
+          description: text of the notification.
 
     FieldError:
       type: object
