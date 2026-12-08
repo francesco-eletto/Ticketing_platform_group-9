@@ -1,0 +1,42 @@
+# Catalogue Service configuration (Group 9 - Ticketing Platform)
+#
+# Every property below can be overridden via environment variables at runtime:
+#   SERVER_PORT=8081 ./gradlew :services:catalogue:bootRun
+#   SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/catalogue_db ./gradlew :services:catalogue:bootRun
+#
+# Connects to the PostgreSQL 18 instance defined in compose/docker-compose.yml.
+# At start-up, Flyway automatically applies pending SQL migrations from src/main/resources/db/migration.
+
+server:
+  port: 8081
+  shutdown: graceful
+
+spring:
+  application:
+    name: catalogue
+  datasource:
+    url: jdbc:postgresql://localhost:5433/catalogue_db
+    username: ticketing
+    password: ticketing-dev-secret
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 1000
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+ticketing:
+  catalogue:
+    page-size: 50
+  cors:
+    allowed-origins:
+      - http://localhost:5173

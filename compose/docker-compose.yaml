@@ -1,0 +1,63 @@
+# Group 9 Project: Local Development Infrastructure
+#
+# Runs one isolated PostgreSQL 18 container per active microservice plus Adminer.
+# Tables are not created here: each service manages its own schema via migrations
+# at start-up.
+#
+# Run all commands from the repository root:
+#   Start:              docker compose -f compose/docker-compose.yml up -d --wait
+#   Stop:               docker compose -f compose/docker-compose.yml down
+#   Stop and wipe data: docker compose -f compose/docker-compose.yml down -v
+
+name: wa2-group9
+
+services:
+  catalogue-db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ticketing
+      POSTGRES_PASSWORD: ticketing-dev-secret
+      POSTGRES_DB: catalogue_db
+    ports:
+      # Host port 5433 -> Catalogue service (Kotlin/Spring Boot)
+      - "5433:5432"
+    volumes:
+      - catalogue_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticketing -d catalogue_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  inventory-db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ticketing
+      POSTGRES_PASSWORD: ticketing-dev-secret
+      POSTGRES_DB: inventory_db
+    ports:
+      # Host port 5434 -> Inventory & Orders service (Rust/Axum)
+      - "5434:5432"
+    volumes:
+      - inventory_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticketing -d inventory_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  adminer:
+    image: adminer:latest
+    ports:
+      # Web UI at http://localhost:8090
+      # Server: "catalogue-db" or "inventory-db" | User: ticketing
+      - "8090:8080"
+    depends_on:
+      catalogue-db:
+        condition: service_healthy
+      inventory-db:
+        condition: service_healthy
+
+volumes:
+  catalogue_pgdata:
+  inventory_pgdata:

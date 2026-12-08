@@ -1,0 +1,18 @@
+# Rust
+/target/
+**/target/
+
+# Kotlin / Gradle / VS Code
+.gradle/
+**/.gradle/
+**/build/
+**/bin/
+**/.kotlin/
+!**/gradle/wrapper/gradle-wrapper.jar
+
+# IDE & Environment
+.idea/
+.vscode/
+*.iml
+.DS_Store
+.env
