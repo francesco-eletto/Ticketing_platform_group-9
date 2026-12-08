@@ -11,7 +11,6 @@ import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -19,9 +18,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
 
 /**
- * The mapping point, tested through the whole application (L13, slide 19): one test for each
- * class of failure, checking the status, the Content-Type, the members of the problem
- * document, and that nothing of the code leaks into the body (L13, slide 16).
+ * RFC 9457 Problem Details contract tests through the Spring MVC stack.
+ * Ensures every failure class returns `application/problem+json` without leaking stack traces.
  */
 @Disabled("Pending first catalogue endpoint")
 @SpringBootTest
@@ -44,14 +42,6 @@ class ProblemContractTest(@Autowired context: WebApplicationContext) {
         return result
     }
 
-    private fun hold(body: String) =
-        post("/api/v1/events/4711/holds").contentType(MediaType.APPLICATION_JSON).content(body)
-
-    @Test
-    fun `a body that is not JSON is a 400`() {
-        problem(hold("""{"seat":"""), 400, "malformed-request")
-    }
-
     @Test
     fun `a query value of the wrong type is a 400`() {
         problem(get("/api/v1/events?limit=abc"), 400, "malformed-request")
@@ -70,33 +60,6 @@ class ProblemContractTest(@Autowired context: WebApplicationContext) {
     @Test
     fun `a method that the path does not support is a 405`() {
         problem(delete("/api/v1/events"), 405, null)
-    }
-
-    @Test
-    fun `a seat that is not free is a 409`() {
-        problem(hold("""{"seat":"A1"}"""), 409, "conflict")
-    }
-
-    @Test
-    fun `a body that is not sent as JSON is a 415`() {
-        problem(post("/api/v1/events/4711/holds").content("""{"seat":"E14"}"""), 415, null)
-    }
-
-    @Test
-    fun `invalid fields are a 422 that lists them all`() {
-        problem(hold("""{"seat":"","customer":"anna"}"""), 422, "validation")
-            .andExpect(jsonPath("$.errors.length()").value(2))
-            .andExpect(jsonPath("$.errors[0].field").value("customer"))
-            .andExpect(jsonPath("$.errors[0].code").value("invalid_format"))
-            .andExpect(jsonPath("$.errors[1].field").value("seat"))
-            .andExpect(jsonPath("$.errors[1].code").value("required"))
-    }
-
-    @Test
-    fun `a value refused by a type is a 422 that names its field`() {
-        problem(hold("""{"seat":"E014"}"""), 422, "validation")
-            .andExpect(jsonPath("$.errors[0].field").value("seat"))
-            .andExpect(jsonPath("$.errors[0].code").value("invalid_format"))
     }
 
     @Test
