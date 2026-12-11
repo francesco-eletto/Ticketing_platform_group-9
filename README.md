@@ -39,3 +39,48 @@ Customer                       Inventory & Orders (:8082)           Catalogue (:
    |                                      | FREE -> HELD + UNIQUE           |
    |  201 Created (o 409 Conflict)        |                                 |
    |<-------------------------------------|                                 |
+```
+
+### Microservizio `Catalogue`
+
+Microservizio in sola lettura sviluppato in **Kotlin 2.3 / Spring Boot 4.1 (JDK 21)** con persistenza su **PostgreSQL 18**. Gestisce il catalogo pubblico degli eventi, le location (*venues*), la configurazione dei settori e i listini prezzi.
+
+### Architettura interna (Ports & Adapters)
+
+Il servizio adotta un'architettura esagonale verificata automaticamente a tempo di build tramite **ArchUnit** (`ArchitectureTest`):
+
+* **`domain` (`Domain.kt`)**: modelli immutabili di dominio (`EventSummary`, `EventDetails`, `EventPage`, `SectorPrice`, `Money`) e *inline value classes* (`EventId`, `SectorId`), privi di dipendenze da framework web o database.
+* **`service` (`Ports.kt`, `CatalogueService.kt`)**: logica applicativa per la paginazione *keyset* (`limit` in `1..200`, cursore basato su `id_event`) e il recupero del dettaglio evento. Comunica con l'esterno esclusivamente tramite l'interfaccia `EventRepository`.
+* **`store` (`JdbcEventRepository.kt`)**: adapter di persistenza basato su **`JdbcClient`** con query SQL esplicite e proiezioni dirette sui tipi di dominio (nessun ORM/lazy loading, zero rischio di query $N+1$).
+* **`events` (`EventApi.kt`)**: controller REST (`EventController`) e DTO di trasporto (*wire types*) allineati allo schema JSON di `openapi_catalogue.yml` (identificativi serializzati come stringhe, importi monetari formattati con precisione decimale fissa a due cifre, gestione esplicita di campi opzionali e `next_cursor: null`).
+* **`errors` (`Problems.kt`)**: gestione centralizzata degli errori (`@RestControllerAdvice`) conforme allo standard **RFC 9457** (`application/problem+json`), con prevenzione della fuga di stack trace o dettagli interni.
+* **`config` (`CatalogueProperties.kt`, `CorsConfig.kt`)**: binding tipizzato e validazione *fail-fast* all'avvio (`@ConfigurationProperties`, `@Validated`) per dimensione pagina di default e origini CORS consentite.
+
+### Database e Migrazioni (`catalogue_db`)
+
+Lo schema è gestito tramite **Flyway** (`src/main/resources/db/migration/V1__init.sql`) e comprende 5 tabelle:
+
+* `venues`: anagrafica e capienza massima delle location.
+* `seatingplans`: configurazioni di sala associate a una venue.
+* `sectors`: settori e relative capienze per ciascun *seating plan*.
+* `events`: eventi con orario locale (`local_start_time`), fuso orario IANA (`venue_tz`), stato (`PUBLISHED`, `AVAILABLE`, `SOLDOUT`, `CONCLUDED`) e timestamp UTC opzionale di apertura vendite (`release_timestamp`).
+* `pricetiers`: prezzi in centesimi interi (`price`, `currency`) associati alla coppia `(id_event, id_sector)`.
+
+### API REST esposte
+
+Prefisso base: `/api/v1` (porta di default `8081`).
+
+| Metodo | Endpoint | Descrizione | Codici HTTP |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/events` | Restituisce l'elenco paginato degli eventi (`cursor`, `limit` 1..200). | `200`, `400`, `422`, `500` |
+| `GET` | `/api/v1/events/{id_event}` | Restituisce i dettagli completi di un evento, la venue e i settori con i rispettivi prezzi. | `200`, `400`, `404`, `500` |
+
+### Esecuzione e Test
+
+```bash
+# Avvio del servizio in locale (richiede PostgreSQL attivo con catalogue_db)
+./gradlew :services:catalogue:bootRun
+
+# Esecuzione dell'intera suite di test (ArchUnit, Unit Test, Contract Test e Integration Test su Testcontainers)
+./gradlew :services:catalogue:test
+
