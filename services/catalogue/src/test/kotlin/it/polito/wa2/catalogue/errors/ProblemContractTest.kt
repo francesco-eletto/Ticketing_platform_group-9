@@ -1,10 +1,12 @@
 package it.polito.wa2.catalogue.errors
 
+import it.polito.wa2.catalogue.TestcontainersConfig
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
@@ -21,8 +23,8 @@ import org.springframework.web.context.WebApplicationContext
  * RFC 9457 Problem Details contract tests through the Spring MVC stack.
  * Ensures every failure class returns `application/problem+json` without leaking stack traces.
  */
-@Disabled("Pending first catalogue endpoint")
 @SpringBootTest
+@Import(TestcontainersConfig::class)
 class ProblemContractTest(@Autowired context: WebApplicationContext) {
 
     private val mvc: MockMvc = MockMvcBuilders.webAppContextSetup(context).build()
