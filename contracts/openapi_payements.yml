@@ -32,50 +32,54 @@ components:
       type: object
       description: Payload sent by Inventory & Orders to initialize a payment transaction.
       required:
-        - id_order
+        - idOrder
         - amount
       additionalProperties: false
       properties:
-        id_order:
+        idOrder:
           type: string
           description: The ID of the order just created in PENDING status.
         amount:
           $ref: '#/components/schemas/Money'
-            
+
     TransactionResponse:
       type: object
       description: Response returned to redirect the user to the payment gateway.
       required:
-        - id_transaction
-        - payment_url
+        - idTransaction
+        - paymentUrl
         - status
       properties:
-        id_transaction:
+        idTransaction:
           type: string
           description: The ID of the transaction created in the Payments database.
-        payment_url:
+        paymentUrl:
           type: string
           description: URL of the external gateway to redirect the user.
         status:
           type: string
           description: Initial status of the transaction.
-          
+
     WebhookPayload:
       type: object
       description: Payload sent by the external payment gateway.
       required:
-        - idempotency_key
-        - id_order
+        - idempotencyKey
+        - idOrder
+        - externalPaymentId
         - status
         - amount
       additionalProperties: true
       properties:
-        idempotency_key:
+        idempotencyKey:
           type: string
           description: Unique key sent by the provider to prevent processing the same payment twice.
-        id_order:
+        idOrder:
           type: string
           description: The order associated with this transaction.
+        externalPaymentId:
+          type: string
+          description: The external payment gateway transaction id.
         status:
           type: string
           description: Outcome of the payment (e.g., PAID, DECLINED).
@@ -90,6 +94,8 @@ components:
         - title
         - status
         - detail
+        - instance
+        - code
       properties:
         type:
           type: string
@@ -148,20 +154,26 @@ paths:
             schema:
               $ref: '#/components/schemas/TransactionRequest'
             example:
-              id_order: "12345"
+              idOrder: "12345"
               amount:
                 amount: "120.50"
                 currency: "EUR"
       responses:
         '201':
           description: Transaction successfully created.
+          headers:
+            Location:
+              description: URI of the created transaction resource.
+              schema:
+                type: string
+                example: "/api/v1/transactions/778899"
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TransactionResponse'
               example:
-                id_transaction: "778899"
-                payment_url: "https://checkout.stripe.com/pay/cs_test_12345"
+                idTransaction: "778899"
+                paymentUrl: "https://checkout.stripe.com/pay/cs_test_12345"
                 status: "PENDING"
         '400':
           description: Malformed request JSON structure or invalid types.
@@ -174,7 +186,7 @@ paths:
                 title: "Bad Request"
                 status: 400
                 detail: "Malformed JSON request."
-                instance: "/transactions"
+                instance: "/api/v1/transactions"
                 code: "bad_request"
         '422':
           description: Unprocessable Content - Semantic validation failed.
@@ -187,7 +199,7 @@ paths:
                 title: "Validation Failed"
                 status: 422
                 detail: "Invalid amount format."
-                instance: "/transactions"
+                instance: "/api/v1/transactions"
                 code: "validation_failed"
                 errors:
                   - field: "amount"
@@ -204,10 +216,10 @@ paths:
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
-                instance: "/transactions"
+                instance: "/api/v1/transactions"
                 code: "internal_server_error"
-                
-  /webhook:
+
+  /webhooks:
     post:
       summary: Receive Payment Confirmation
       description: Endpoint called by the external payment provider to communicate the transaction outcome.
@@ -220,14 +232,15 @@ paths:
             schema:
               $ref: '#/components/schemas/WebhookPayload'
             example:
-              idempotency_key: "tx-stripe-123456789"
-              id_order: "12345"
+              idempotencyKey: "tx-stripe-123456789"
+              idOrder: "12345"
+              externalPaymentId: "987654321"
               status: "PAID"
               amount:
                 amount: "120.50"
                 currency: "EUR"
       responses:
-        '200':
+        '204':
           description: Webhook received and processed (or ignored if duplicate).
         '400':
           description: Invalid payload or missing fields.
@@ -239,8 +252,8 @@ paths:
                 type: "about:blank"
                 title: "Bad Request"
                 status: 400
-                detail: "Missing idempotency_key in payload."
-                instance: "/webhook"
+                detail: "Missing idempotencyKey in payload."
+                instance: "/api/v1/webhooks"
                 code: "bad_request"
         '422':
           description: Unprocessable Content - Semantic validation failed.
@@ -253,7 +266,7 @@ paths:
                 title: "Validation Failed"
                 status: 422
                 detail: "Invalid status format."
-                instance: "/webhook"
+                instance: "/api/v1/webhooks"
                 code: "validation_failed"
                 errors:
                   - field: "status"
@@ -270,5 +283,5 @@ paths:
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
-                instance: "/webhook"
+                instance: "/api/v1/webhooks"
                 code: "internal_server_error"

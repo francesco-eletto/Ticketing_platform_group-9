@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ticketing Platform Ticketing API contract
-  description: RESTful API contract for the Ticketing microservice.
+  description: RESTful API for the Ticketing microservice.
   version: 1.0.0
 servers:
   - url: http://localhost:8083/api/v1         # temporaneo
@@ -23,14 +23,14 @@ paths:
           required: true
           schema:
             type: string
-            example: "usr_1042"
+            example: "1042"
         - name: cursor
           in: query
           description: Pagination cursor returned by the previous page response.
           required: false
           schema:
             type: string
-            example: "eyJpZCI6InRrdF8zMDAyIn0"
+            example: "eyJpZCI6IjMwMDIifQ"
         - name: limit
           in: query
           description: Maximum number of items to return per page.
@@ -50,17 +50,17 @@ paths:
                 $ref: '#/components/schemas/TicketPageResponse'
               example:
                 items:
-                  - id_ticket: "tkt_3001"
-                    id_seat: "seat_5001"
-                    id_user: "usr_1042"
-                    qr_path: "/tickets/qr/tkt_3001_a9f8b2.png"
+                  - idTicket: "3001"
+                    idSeat: "5001"
+                    idUser: "1042"
+                    qrPath: "/tickets/qr/3001_a9f8b2.png"
                     status: "ISSUED"
-                  - id_ticket: "tkt_3002"
-                    id_seat: "seat_5002"
-                    id_user: "usr_1042"
-                    qr_path: "/tickets/qr/tkt_3002_c4d1e7.png"
+                  - idTicket: "3002"
+                    idSeat: "5002"
+                    idUser: "1042"
+                    qrPath: "/tickets/qr/3002_c4d1e7.png"
                     status: "USED"
-                next_cursor: null
+                nextCursor: null
                 limit: 20
         '400':
           description: Malformed query or path parameter format.
@@ -73,8 +73,8 @@ paths:
                 title: "Bad Request"
                 status: 400
                 detail: "Invalid format for limit query parameter. Expected integer."
-                instance: "/api/v1/users/usr_1042/tickets"
-                code: "invalid_parameter"
+                instance: "/api/v1/users/1042/tickets"
+                code: "bad_request"
         '401':
           description: Missing or invalid JWT bearer token.
           content:
@@ -82,11 +82,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/unauthorized"
+                type: "http://localhost:8083/errors/unauthorized"
                 title: "Unauthorized"
                 status: 401
                 detail: "Missing or invalid bearer token."
-                instance: "/api/v1/users/usr_1042/tickets"
+                instance: "/api/v1/users/1042/tickets"
                 code: "unauthorized"
         '403':
           description: The authenticated caller is not authorized to access another user's ticket wallet.
@@ -95,11 +95,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/forbidden"
+                type: "http://localhost:8083/errors/forbidden"
                 title: "Forbidden"
                 status: 403
                 detail: "Access denied to another user's ticket wallet."
-                instance: "/api/v1/users/usr_1042/tickets"
+                instance: "/api/v1/users/1042/tickets"
                 code: "forbidden"
         '422':
           description: Semantically invalid query parameter (e.g., negative limit or invalid cursor).
@@ -108,11 +108,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/validation"
+                type: "http://localhost:8083/errors/validation"
                 title: "Validation Failed"
                 status: 422
                 detail: "One or more query parameters failed validation."
-                instance: "/api/v1/users/usr_1042/tickets"
+                instance: "/api/v1/users/1042/tickets"
                 code: "validation_failed"
                 errors:
                   - field: "limit"
@@ -125,17 +125,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/internal-server-error"
+                type: "http://localhost:8083/errors/internal-server-error"
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
-                instance: "/api/v1/users/usr_1042/tickets"
-                code: "internal_error"
+                instance: "/api/v1/users/1042/tickets"
+                code: "internal_server_error"
 
   /tickets/{id_ticket}:
     get:
       summary: Retrieve Single Ticket
-      description: Returns the JSON metadata of a single ticket.
+      description: Returns the JSON metadata of a single ticket owned by the authenticated caller.
       operationId: getTicketById
       parameters:
         - name: id_ticket
@@ -144,7 +144,7 @@ paths:
           required: true
           schema:
             type: string
-            example: "tkt_3001"
+            example: "3001"
       responses:
         '200':
           description: Ticket details successfully returned.
@@ -153,10 +153,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/TicketResponse'
               example:
-                id_ticket: "tkt_3001"
-                id_seat: "seat_5001"
-                id_user: "usr_1042"
-                qr_path: "/tickets/qr/tkt_3001_a9f8b2.png"
+                idTicket: "3001"
+                idSeat: "5001"
+                idUser: "1042"
+                qrPath: "/tickets/qr/3001_a9f8b2.png"
                 status: "ISSUED"
         '400':
           description: Malformed id_ticket path parameter.
@@ -170,7 +170,7 @@ paths:
                 status: 400
                 detail: "Malformed ticket identifier."
                 instance: "/api/v1/tickets/%ZZ"
-                code: "invalid_parameter"
+                code: "bad_request"
         '401':
           description: Missing or invalid JWT bearer token.
           content:
@@ -178,24 +178,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/unauthorized"
+                type: "http://localhost:8083/errors/unauthorized"
                 title: "Unauthorized"
                 status: 401
                 detail: "Missing or invalid bearer token."
-                instance: "/api/v1/tickets/tkt_3001"
+                instance: "/api/v1/tickets/3001"
                 code: "unauthorized"
         '404':
-          description: Ticket not found.
+          description: Ticket not found or not owned by the authenticated caller (returns 404 instead of 403 to prevent IDOR enumeration).
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/ticket-not-found"
+                type: "http://localhost:8083/errors/ticket-not-found"
                 title: "Ticket Not Found"
                 status: 404
-                detail: "Ticket tkt_3001 does not exist."
-                instance: "/api/v1/tickets/tkt_3001"
+                detail: "Ticket 3001 does not exist."
+                instance: "/api/v1/tickets/3001"
                 code: "ticket_not_found"
         '500':
           description: Internal server error.
@@ -204,17 +204,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/internal-server-error"
+                type: "http://localhost:8083/errors/internal-server-error"
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
-                instance: "/api/v1/tickets/tkt_3001"
-                code: "internal_error"
+                instance: "/api/v1/tickets/3001"
+                code: "internal_server_error"
 
   /tickets/{id_ticket}/scans:
     post:
       summary: Validate Ticket at Gate
       description: Records a physical scan attempt at a venue gate by creating a GateLog resource.
+        A network retry of the exact same scan request (identical scanTimestamp) is handled
+        idempotently by replaying the original outcome without creating a duplicate denial.
+        Conversely, a subsequent physical presentation of a ticket that is already USED or
+        CANCELLED records an immutable GateLog entry with accessGranted set to false and
+        returns 409 Conflict.
       operationId: scanTicket
       parameters:
         - name: id_ticket
@@ -223,7 +228,7 @@ paths:
           required: true
           schema:
             type: string
-            example: "tkt_3001"
+            example: "3001"
       requestBody:
         required: true
         content:
@@ -231,8 +236,7 @@ paths:
             schema:
               $ref: '#/components/schemas/ScanRequest'
             example:
-              gate_id: "GATE_NORTH_02"
-              scan_timestamp: "2026-12-15T20:15:30+01:00"
+              scanTimestamp: "2026-12-15T20:15:30+01:00"
       responses:
         '201':
           description: Valid ticket; access granted and gate scan log created.
@@ -241,16 +245,16 @@ paths:
               description: URI of the newly created GateLog resource.
               schema:
                 type: string
-                example: "/api/v1/tickets/tkt_3001/scans/log_8801"
+                example: "/api/v1/tickets/3001/scans/8801"
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/GateLogResponse'
               example:
-                id_log: "log_8801"
-                id_ticket: "tkt_3001"
-                scan_timestamp: "2026-12-15T20:15:30+01:00"
-                access_granted: true
+                idLog: "8801"
+                idTicket: "3001"
+                scanTimestamp: "2026-12-15T20:15:30+01:00"
+                accessGranted: true
         '400':
           description: Unparseable JSON body or unknown fields rejected by strict request binding.
           content:
@@ -262,7 +266,7 @@ paths:
                 title: "Bad Request"
                 status: 400
                 detail: "Malformed JSON payload."
-                instance: "/api/v1/tickets/tkt_3001/scans"
+                instance: "/api/v1/tickets/3001/scans"
                 code: "bad_request"
         '401':
           description: Missing or invalid scanner/operator JWT token.
@@ -271,11 +275,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/unauthorized"
+                type: "http://localhost:8083/errors/unauthorized"
                 title: "Unauthorized"
                 status: 401
                 detail: "Missing or invalid scanner credentials."
-                instance: "/api/v1/tickets/tkt_3001/scans"
+                instance: "/api/v1/tickets/3001/scans"
                 code: "unauthorized"
         '403':
           description: Caller lacks the required gate operator role (GATE_SCANNER).
@@ -284,11 +288,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/forbidden"
+                type: "http://localhost:8083/errors/forbidden"
                 title: "Forbidden"
                 status: 403
                 detail: "Caller does not have gate validation privileges."
-                instance: "/api/v1/tickets/tkt_3001/scans"
+                instance: "/api/v1/tickets/3001/scans"
                 code: "forbidden"
         '404':
           description: Ticket does not exist.
@@ -297,24 +301,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/ticket-not-found"
+                type: "http://localhost:8083/errors/ticket-not-found"
                 title: "Ticket Not Found"
                 status: 404
-                detail: "Ticket tkt_3001 does not exist."
-                instance: "/api/v1/tickets/tkt_3001/scans"
+                detail: "Ticket 3001 does not exist."
+                instance: "/api/v1/tickets/3001/scans"
                 code: "ticket_not_found"
         '409':
-          description: Conflict - The ticket has already been scanned or was cancelled/refunded.
+          description: Conflict - The ticket has already been scanned or was cancelled/refunded; a GateLog entry with accessGranted false is persisted.
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/ticket-already-used"
+                type: "http://localhost:8083/errors/ticket-already-used"
                 title: "Ticket Already Used"
                 status: 409
-                detail: "Ticket tkt_3001 was already scanned at 2026-12-15T20:15:30+01:00; access denied."
-                instance: "/api/v1/tickets/tkt_3001/scans"
+                detail: "Ticket 3001 was already scanned at 2026-12-15T20:15:30+01:00; access denied."
+                instance: "/api/v1/tickets/3001/scans"
                 code: "ticket_already_used"
         '422':
           description: Syntactically well-formed payload that fails semantic validation.
@@ -323,14 +327,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/validation"
+                type: "http://localhost:8083/errors/validation"
                 title: "Validation Failed"
                 status: 422
                 detail: "One or more request fields failed validation."
-                instance: "/api/v1/tickets/tkt_3001/scans"
+                instance: "/api/v1/tickets/3001/scans"
                 code: "validation_failed"
                 errors:
-                  - field: "scan_timestamp"
+                  - field: "scanTimestamp"
                     code: "invalid_timestamp"
                     detail: "Must be a valid ISO-8601 timestamp with explicit timezone offset."
         '500':
@@ -340,12 +344,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/internal-server-error"
+                type: "http://localhost:8083/errors/internal-server-error"
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
-                instance: "/api/v1/tickets/tkt_3001/scans"
-                code: "internal_error"
+                instance: "/api/v1/tickets/3001/scans"
+                code: "internal_server_error"
 
     get:
       summary: Retrieve Ticket Scan History
@@ -358,17 +362,17 @@ paths:
           required: true
           schema:
             type: string
-            example: "tkt_3001"
+            example: "3001"
         - name: cursor
           in: query
           description: Opaque pagination cursor returned by the previous page response.
           required: false
           schema:
             type: string
-            example: "eyJpZCI6ImxvZ184ODAyIn0"
+            example: "eyJpZCI6Ijg4MDIifQ"
         - name: limit
           in: query
-          description: Maximum number of scan logs to return per page (server-clamped to max 200).
+          description: Maximum number of scan logs to return per page.
           required: false
           schema:
             type: integer
@@ -385,15 +389,15 @@ paths:
                 $ref: '#/components/schemas/GateLogPageResponse'
               example:
                 items:
-                  - id_log: "log_8801"
-                    id_ticket: "tkt_3001"
-                    scan_timestamp: "2026-12-15T20:15:30+01:00"
-                    access_granted: true
-                  - id_log: "log_8802"
-                    id_ticket: "tkt_3001"
-                    scan_timestamp: "2026-12-15T20:18:10+01:00"
-                    access_granted: false
-                next_cursor: null
+                  - idLog: "8801"
+                    idTicket: "3001"
+                    scanTimestamp: "2026-12-15T20:15:30+01:00"
+                    accessGranted: true
+                  - idLog: "8802"
+                    idTicket: "3001"
+                    scanTimestamp: "2026-12-15T20:18:10+01:00"
+                    accessGranted: false
+                nextCursor: null
                 limit: 50
         '400':
           description: Malformed query or path parameter format.
@@ -406,8 +410,8 @@ paths:
                 title: "Bad Request"
                 status: 400
                 detail: "Invalid format for limit query parameter. Expected integer."
-                instance: "/api/v1/tickets/tkt_3001/scans"
-                code: "invalid_parameter"
+                instance: "/api/v1/tickets/3001/scans"
+                code: "bad_request"
         '401':
           description: Missing or invalid JWT bearer token.
           content:
@@ -415,11 +419,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/unauthorized"
+                type: "http://localhost:8083/errors/unauthorized"
                 title: "Unauthorized"
                 status: 401
                 detail: "Missing or invalid bearer token."
-                instance: "/api/v1/tickets/tkt_3001/scans"
+                instance: "/api/v1/tickets/3001/scans"
                 code: "unauthorized"
         '403':
           description: Access denied to gate audit logs.
@@ -428,11 +432,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/forbidden"
+                type: "http://localhost:8083/errors/forbidden"
                 title: "Forbidden"
                 status: 403
                 detail: "Insufficient permissions to view gate scan logs."
-                instance: "/api/v1/tickets/tkt_3001/scans"
+                instance: "/api/v1/tickets/3001/scans"
                 code: "forbidden"
         '404':
           description: Ticket not found.
@@ -441,11 +445,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/ticket-not-found"
+                type: "http://localhost:8083/errors/ticket-not-found"
                 title: "Ticket Not Found"
                 status: 404
-                detail: "Ticket tkt_3001 does not exist."
-                instance: "/api/v1/tickets/tkt_3001/scans"
+                detail: "Ticket 3001 does not exist."
+                instance: "/api/v1/tickets/3001/scans"
                 code: "ticket_not_found"
         '422':
           description: Semantically invalid query parameter (e.g., negative limit or invalid cursor).
@@ -454,11 +458,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/validation"
+                type: "http://localhost:8083/errors/validation"
                 title: "Validation Failed"
                 status: 422
                 detail: "One or more query parameters failed validation."
-                instance: "/api/v1/tickets/tkt_3001/scans"
+                instance: "/api/v1/tickets/3001/scans"
                 code: "validation_failed"
                 errors:
                   - field: "limit"
@@ -471,12 +475,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/internal-server-error"
+                type: "http://localhost:8083/errors/internal-server-error"
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
-                instance: "/api/v1/tickets/tkt_3001/scans"
-                code: "internal_error"
+                instance: "/api/v1/tickets/3001/scans"
+                code: "internal_server_error"
 
 components:
   securitySchemes:
@@ -491,22 +495,22 @@ components:
       type: object
       description: Representation of an access ticket issued upon payment confirmation.
       required:
-        - id_ticket
-        - id_seat
-        - id_user
-        - qr_path
+        - idTicket
+        - idSeat
+        - idUser
+        - qrPath
         - status
       properties:
-        id_ticket:
+        idTicket:
           type: string
           description: Unique identifier of the ticket.
-        id_seat:
+        idSeat:
           type: string
           description: Reference to the specific seat assigned to the ticket.
-        id_user:
+        idUser:
           type: string
           description: Identifier of the user owning the ticket.
-        qr_path:
+        qrPath:
           type: string
           description: URI of the QR code image associated with the ticket.
         status:
@@ -519,7 +523,7 @@ components:
       description: Cursor-paginated envelope containing a page of user tickets.
       required:
         - items
-        - next_cursor
+        - nextCursor
         - limit
       properties:
         items:
@@ -527,7 +531,7 @@ components:
           description: List of tickets in the current page.
           items:
             $ref: '#/components/schemas/TicketResponse'
-        next_cursor:
+        nextCursor:
           type: ["string", "null"]
           description: Cursor to fetch the next page, or null if this is the last page.
         limit:
@@ -538,15 +542,10 @@ components:
       type: object
       description: Payload sent by the access control terminal when scanning a ticket at the gate.
       required:
-        - gate_id
-        - scan_timestamp
+        - scanTimestamp
       additionalProperties: false
       properties:
-        gate_id:
-          type: string
-          minLength: 1
-          description: Physical identifier of the gate or scanner device performing the validation.
-        scan_timestamp:
+        scanTimestamp:
           type: string
           format: date-time
           description: Instant of the scan.
@@ -555,22 +554,22 @@ components:
       type: object
       description: Immutable record of a physical gate scan attempt.
       required:
-        - id_log
-        - id_ticket
-        - scan_timestamp
-        - access_granted
+        - idLog
+        - idTicket
+        - scanTimestamp
+        - accessGranted
       properties:
-        id_log:
+        idLog:
           type: string
           description: Unique identifier of the scan log entry.
-        id_ticket:
+        idTicket:
           type: string
           description: Identifier of the scanned ticket.
-        scan_timestamp:
+        scanTimestamp:
           type: string
           format: date-time
           description: Timestamp when the scan occurred.
-        access_granted:
+        accessGranted:
           type: boolean
           description: Validation outcome (true if entry was granted, false if denied).
 
@@ -579,7 +578,7 @@ components:
       description: Cursor-paginated envelope containing a page of gate scan logs.
       required:
         - items
-        - next_cursor
+        - nextCursor
         - limit
       properties:
         items:
@@ -587,7 +586,7 @@ components:
           description: List of gate scan logs in the current page.
           items:
             $ref: '#/components/schemas/GateLogResponse'
-        next_cursor:
+        nextCursor:
           type: ["string", "null"]
           description: Cursor to fetch the next page, or null if this is the last page.
         limit:
@@ -621,6 +620,7 @@ components:
         - status
         - detail
         - instance
+        - code
       properties:
         type:
           type: string

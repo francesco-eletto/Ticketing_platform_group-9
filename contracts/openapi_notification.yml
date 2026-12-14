@@ -23,14 +23,14 @@ paths:
           required: true
           schema:
             type: string
-            example: "usr_1042"
+            example: "1042"
         - name: cursor
           in: query
           description: Pagination cursor returned by the previous page response.
           required: false
           schema:
             type: string
-            example: "eyJpZCI6Im50Zl83MDAyIn0"
+            example: "eyJpZCI6IjcwMDIifQ"
         - name: limit
           in: query
           description: Maximum number of notification logs to return per page.
@@ -50,17 +50,17 @@ paths:
                 $ref: '#/components/schemas/NotificationPageResponse'
               example:
                 items:
-                  - id_notification: "ntf_7001"
-                    id_user: "usr_1042"
-                    notification_type: "SUCCESS"
+                  - idNotification: "7001"
+                    idUser: "1042"
+                    notificationType: "SUCCESS"
                     status: "SENT"
-                    sent_at: "2026-11-14T12:35:10+01:00"
-                  - id_notification: "ntf_7002"
-                    id_user: "usr_1042"
-                    notification_type: "ERROR"
+                    sentAt: "2026-11-14T12:35:10+01:00"
+                  - idNotification: "7002"
+                    idUser: "1042"
+                    notificationType: "ERROR"
                     status: "FAILED"
-                    sent_at: "2026-11-14T12:35:12+01:00"
-                next_cursor: null
+                    sentAt: "2026-11-14T12:35:12+01:00"
+                nextCursor: null
                 limit: 20
         '400':
           description: Malformed query or path parameter format.
@@ -73,8 +73,8 @@ paths:
                 title: "Bad Request"
                 status: 400
                 detail: "Invalid format for limit query parameter. Expected integer."
-                instance: "/api/v1/users/usr_1042/notifications"
-                code: "invalid_parameter"
+                instance: "/api/v1/users/1042/notifications"
+                code: "bad_request"
         '401':
           description: Missing or invalid JWT bearer token.
           content:
@@ -82,11 +82,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/unauthorized"
+                type: "http://localhost:8084/errors/unauthorized"
                 title: "Unauthorized"
                 status: 401
                 detail: "Missing or invalid bearer token."
-                instance: "/api/v1/users/usr_1042/notifications"
+                instance: "/api/v1/users/1042/notifications"
                 code: "unauthorized"
         '403':
           description: Authenticated caller is not authorized to inspect another user's notification logs.
@@ -95,11 +95,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/forbidden"
+                type: "http://localhost:8084/errors/forbidden"
                 title: "Forbidden"
                 status: 403
                 detail: "Access denied to another user's notification logs."
-                instance: "/api/v1/users/usr_1042/notifications"
+                instance: "/api/v1/users/1042/notifications"
                 code: "forbidden"
         '422':
           description: Semantically invalid query parameter.
@@ -108,11 +108,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/validation"
+                type: "http://localhost:8084/errors/validation"
                 title: "Validation Failed"
                 status: 422
                 detail: "One or more query parameters failed validation."
-                instance: "/api/v1/users/usr_1042/notifications"
+                instance: "/api/v1/users/1042/notifications"
                 code: "validation_failed"
                 errors:
                   - field: "limit"
@@ -125,12 +125,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/internal-server-error"
+                type: "http://localhost:8084/errors/internal-server-error"
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
-                instance: "/api/v1/users/usr_1042/notifications"
-                code: "internal_error"
+                instance: "/api/v1/users/1042/notifications"
+                code: "internal_server_error"
 
   /notifications/{id_notification}:
     get:
@@ -144,7 +144,7 @@ paths:
           required: true
           schema:
             type: string
-            example: "ntf_7001"
+            example: "7001"
       responses:
         '200':
           description: Notification log entry successfully retrieved.
@@ -153,11 +153,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/NotificationLogResponse'
               example:
-                id_notification: "ntf_7001"
-                id_user: "usr_1042"
-                notification_type: "SUCCESS"
+                idNotification: "7001"
+                idUser: "1042"
+                notificationType: "SUCCESS"
                 status: "SENT"
-                sent_at: "2026-11-14T12:35:10+01:00"
+                sentAt: "2026-11-14T12:35:10+01:00"
         '400':
           description: Malformed id_notification path parameter.
           content:
@@ -170,7 +170,7 @@ paths:
                 status: 400
                 detail: "Malformed notification identifier."
                 instance: "/api/v1/notifications/%ZZ"
-                code: "invalid_parameter"
+                code: "bad_request"
         '401':
           description: Missing or invalid JWT bearer token.
           content:
@@ -178,11 +178,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/unauthorized"
+                type: "http://localhost:8084/errors/unauthorized"
                 title: "Unauthorized"
                 status: 401
                 detail: "Missing or invalid bearer token."
-                instance: "/api/v1/notifications/ntf_7001"
+                instance: "/api/v1/notifications/7001"
                 code: "unauthorized"
         '404':
           description: Notification log not found.
@@ -191,11 +191,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/notification-not-found"
+                type: "http://localhost:8084/errors/notification-not-found"
                 title: "Notification Not Found"
                 status: 404
-                detail: "Notification ntf_7001 does not exist."
-                instance: "/api/v1/notifications/ntf_7001"
+                detail: "Notification 7001 does not exist."
+                instance: "/api/v1/notifications/7001"
                 code: "notification_not_found"
         '500':
           description: Internal server error.
@@ -204,12 +204,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/internal-server-error"
+                type: "http://localhost:8084/errors/internal-server-error"
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
-                instance: "/api/v1/notifications/ntf_7001"
-                code: "internal_error"
+                instance: "/api/v1/notifications/7001"
+                code: "internal_server_error"
 
   /notifications:
     post:
@@ -232,9 +232,9 @@ paths:
             schema:
               $ref: '#/components/schemas/SendNotificationRequest'
             example:
-              id_user: "usr_1042"
-              notification_type: "SUCCESS"
-              id_ticket: "tkt_3001"
+              idUser: "1042"
+              notificationType: "SUCCESS"
+              text: "Your ticket has been successfully confirmed."
       responses:
         '201':
           description: Notification dispatched and logged successfully.
@@ -243,17 +243,17 @@ paths:
               description: URI of the created NotificationLog resource.
               schema:
                 type: string
-                example: "/api/v1/notifications/ntf_7003"
+                example: "/api/v1/notifications/7003"
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotificationLogResponse'
               example:
-                id_notification: "ntf_7003"
-                id_user: "usr_1042"
-                notification_type: "SUCCESS"
+                idNotification: "7003"
+                idUser: "1042"
+                notificationType: "SUCCESS"
                 status: "SENT"
-                sent_at: "2026-11-14T14:10:00+01:00"
+                sentAt: "2026-11-14T14:10:00+01:00"
         '400':
           description: Unparseable JSON payload, missing Idempotency-Key header, or unknown fields rejected by strict binding.
           content:
@@ -274,7 +274,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/unauthorized"
+                type: "http://localhost:8084/errors/unauthorized"
                 title: "Unauthorized"
                 status: 401
                 detail: "Missing or invalid bearer token."
@@ -287,7 +287,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/forbidden"
+                type: "http://localhost:8084/errors/forbidden"
                 title: "Forbidden"
                 status: 403
                 detail: "Caller lacks permission to trigger notifications for this user."
@@ -300,7 +300,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/idempotency-in-flight"
+                type: "http://localhost:8084/errors/idempotency-in-flight"
                 title: "Request In Flight"
                 status: 409
                 detail: "A notification dispatch with this Idempotency-Key is currently being processed."
@@ -313,15 +313,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/validation"
+                type: "http://localhost:8084/errors/validation"
                 title: "Validation Failed"
                 status: 422
                 detail: "One or more request fields failed validation."
                 instance: "/api/v1/notifications"
                 code: "validation_failed"
                 errors:
-                  - field: "notification_type"
-                    code: "unsupported_channel"
+                  - field: "notificationType"
+                    code: "invalid_notification_type"
                     detail: "Must be one of: SUCCESS, INFO, ERROR."
         '500':
           description: Internal server error.
@@ -330,12 +330,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
               example:
-                type: "https://api.ticketing.local/problems/internal-server-error"
+                type: "http://localhost:8084/errors/internal-server-error"
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
                 instance: "/api/v1/notifications"
-                code: "internal_error"
+                code: "internal_server_error"
 
 components:
   securitySchemes:
@@ -350,19 +350,19 @@ components:
       type: object
       description: Audit record representing a single notification sent to a user.
       required:
-        - id_notification
-        - id_user
-        - notification_type
+        - idNotification
+        - idUser
+        - notificationType
         - status
-        - sent_at
+        - sentAt
       properties:
-        id_notification:
+        idNotification:
           type: string
           description: Unique identifier of the notification log entry.
-        id_user:
+        idUser:
           type: string
           description: Identifier of the recipient user.
-        notification_type:
+        notificationType:
           type: string
           enum: [SUCCESS, INFO, ERROR]
           description: Semantic category of the notification.
@@ -370,7 +370,7 @@ components:
           type: string
           enum: [PENDING, SENT, FAILED]
           description: Current delivery outcome of the notification.
-        sent_at:
+        sentAt:
           type: string
           format: date-time
           description: Timestamp indicating when the notification was dispatched.
@@ -380,7 +380,7 @@ components:
       description: Cursor-paginated envelope containing a page of user notification logs.
       required:
         - items
-        - next_cursor
+        - nextCursor
         - limit
       properties:
         items:
@@ -388,7 +388,7 @@ components:
           description: List of notification logs in the current page.
           items:
             $ref: '#/components/schemas/NotificationLogResponse'
-        next_cursor:
+        nextCursor:
           type: ["string", "null"]
           description: Cursor to fetch the next page, or null if this is the last page.
         limit:
@@ -399,22 +399,22 @@ components:
       type: object
       description: Payload used to manually trigger or resend a notification to a user.
       required:
-        - id_user
-        - notification_type
+        - idUser
+        - notificationType
+        - text
       additionalProperties: false
       properties:
-        id_user:
+        idUser:
           type: string
           minLength: 1
           description: Identifier of the target user.
-        notification_type:
+        notificationType:
           type: string
           enum: [SUCCESS, INFO, ERROR]
           description: Semantic category of the notification.
-        id_ticket:
+        text:
           type: string
-          minLength: 1
-          description: Identifier of the ticket to attach or reference in the notification.
+          description: text of the notification.
 
     FieldError:
       type: object
@@ -443,6 +443,7 @@ components:
         - status
         - detail
         - instance
+        - code
       properties:
         type:
           type: string

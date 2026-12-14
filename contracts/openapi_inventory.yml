@@ -14,7 +14,7 @@ paths:
       description: Returns the active hold for a user, useful for session recovery in case of a client crash.
       operationId: getActiveHoldByUser
       security:
-        - bearerAuth: []
+        - bearerAuth: [ ]
       parameters:
         - name: id_user
           in: path
@@ -31,9 +31,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/HoldResponse'
               example:
-                id_hold: "9988"
-                expiration_timestamp: "2026-11-14T12:44:00Z"
-                seats: ["5001", "5002"]
+                idHold: "9988"
+                expirationTimestamp: "2026-11-14T12:44:00Z"
+                seats: [ "5001", "5002" ]
         '404':
           description: No active hold found for the user.
           content:
@@ -45,7 +45,7 @@ paths:
                 title: "Hold Not Found"
                 status: 404
                 detail: "No active hold found for user 1042."
-                instance: "/users/1042/holds/active"
+                instance: "/api/v1/users/1042/holds/active"
                 code: "hold_not_found"
 
   /events/{id_event}/sectors/{id_sector}/seats:
@@ -78,15 +78,15 @@ paths:
                 items:
                   $ref: '#/components/schemas/Seat'
               example:
-                - id_seat: "5001"
-                  id_event: "4711"
-                  id_sector: "101"
-                  seat_label: "A1"
+                - idSeat: "5001"
+                  idEvent: "4711"
+                  idSector: "101"
+                  seatLabel: "A1"
                   status: "FREE"
-                - id_seat: "5002"
-                  id_event: "4711"
-                  id_sector: "101"
-                  seat_label: "A2"
+                - idSeat: "5002"
+                  idEvent: "4711"
+                  idSector: "101"
+                  seatLabel: "A2"
                   status: "HELD"
         '404':
           description: Event or Sector not found.
@@ -99,7 +99,7 @@ paths:
                 title: "Sector Not Found"
                 status: 404
                 detail: "Sector 101 for Event 4711 does not exist."
-                instance: "/events/4711/sectors/101/seats"
+                instance: "/api/v1/events/4711/sectors/101/seats"
                 code: "sector_not_found"
         '400':
           description: Malformed request.
@@ -112,7 +112,7 @@ paths:
                 title: "Bad Request"
                 status: 400
                 detail: "Invalid format for path parameters."
-                instance: "/events/abc/sectors/def/seats"
+                instance: "/api/v1/events/abc/sectors/def/seats"
                 code: "bad_request"
         '500':
           description: Internal server error.
@@ -125,7 +125,7 @@ paths:
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
-                instance: "/events/4711/sectors/101/seats"
+                instance: "/api/v1/events/4711/sectors/101/seats"
                 code: "internal_server_error"
 
   /holds:
@@ -134,7 +134,7 @@ paths:
       description: Creates a temporary block for an array of selected seats.
       operationId: createHold
       security:
-        - bearerAuth: []
+        - bearerAuth: [ ]
       requestBody:
         required: true
         content:
@@ -142,19 +142,24 @@ paths:
             schema:
               $ref: '#/components/schemas/HoldRequest'
             example:
-              id_user: "1042"
-              seats: ["5001", "5002"]
+              seats: [ "5001", "5002" ]
       responses:
         '201':
           description: Hold successfully created.
+          headers:
+            Location:
+              description: URI of the created hold resourced.
+              schema:
+                type: string
+                example: "/api/v1/holds/9988"
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/HoldResponse'
               example:
-                id_hold: "9988"
-                expiration_timestamp: "2026-11-14T12:44:00Z"
-                seats: ["5001", "5002"]
+                idHold: "9988"
+                expirationTimestamp: "2026-11-14T12:44:00Z"
+                seats: [ "5001", "5002" ]
         '409':
           description: Conflict - One or more selected seats are no longer FREE.
           content:
@@ -166,7 +171,7 @@ paths:
                 title: "Seat Already Reserved"
                 status: 409
                 detail: "Seat 5001 is already HELD or SOLD."
-                instance: "/holds"
+                instance: "/api/v1/holds"
                 code: "seat_conflict"
         '400':
           description: Malformed request JSON structure or invalid types.
@@ -179,7 +184,7 @@ paths:
                 title: "Bad Request"
                 status: 400
                 detail: "Malformed JSON request."
-                instance: "/holds"
+                instance: "/api/v1/holds"
                 code: "bad_request"
         '422':
           description: Unprocessable Content - Semantic validation failed (e.g., empty seats array).
@@ -192,7 +197,7 @@ paths:
                 title: "Validation Failed"
                 status: 422
                 detail: "The 'seats' array cannot be empty."
-                instance: "/holds"
+                instance: "/api/v1/holds"
                 code: "validation_failed"
                 errors:
                   - field: "seats"
@@ -209,7 +214,99 @@ paths:
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
-                instance: "/holds"
+                instance: "/api/v1/holds"
+                code: "internal_server_error"
+
+  /holds/{id_hold}:
+    get:
+      summary: Retrieve Hold
+      description: Returns the details and expiration timestamp of a specific temporary seat block.
+      operationId: getHoldById
+      security:
+        - bearerAuth: [ ]
+      parameters:
+        - name: id_hold
+          in: path
+          description: Unique ID of the hold.
+          required: true
+          schema:
+            type: string
+            example: "9988"
+      responses:
+        '200':
+          description: Hold successfully retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoldResponse'
+              example:
+                idHold: "9988"
+                expirationTimestamp: "2026-11-14T12:44:00Z"
+                seats: [ "5001", "5002" ]
+        '400':
+          description: Malformed id_hold path parameter.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: "about:blank"
+                title: "Bad Request"
+                status: 400
+                detail: "Invalid format for path parameter id_hold."
+                instance: "/api/v1/holds/abc"
+                code: "bad_request"
+        '401':
+          description: Missing or invalid JWT bearer token.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: "http://localhost:8081/errors/unauthorized"
+                title: "Unauthorized"
+                status: 401
+                detail: "Missing or invalid bearer token."
+                instance: "/api/v1/holds/9988"
+                code: "unauthorized"
+        '403':
+          description: Authenticated caller is not authorized to access this hold.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: "http://localhost:8081/errors/forbidden"
+                title: "Forbidden"
+                status: 403
+                detail: "Access denied to another user's hold."
+                instance: "/api/v1/holds/9988"
+                code: "forbidden"
+        '404':
+          description: Hold not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: "http://localhost:8081/errors/hold-not-found"
+                title: "Hold Not Found"
+                status: 404
+                detail: "Hold 9988 does not exist."
+                instance: "/api/v1/holds/9988"
+                code: "hold_not_found"
+        '500':
+          description: Internal server error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: "http://localhost:8081/errors/internal-server-error"
+                title: "Internal Server Error"
+                status: 500
+                detail: "An unexpected internal error occurred."
+                instance: "/api/v1/holds/9988"
                 code: "internal_server_error"
 
   /orders:
@@ -218,7 +315,7 @@ paths:
       description: Associates the Hold with an Order and initiates the asynchronous payment process.
       operationId: createOrder
       security:
-        - bearerAuth: []
+        - bearerAuth: [ ]
       parameters:
         - name: Idempotency-Key
           in: header
@@ -235,23 +332,28 @@ paths:
             schema:
               $ref: '#/components/schemas/OrderRequest'
             example:
-              id_hold: "9988"
-              id_user: "1042"
-              total_amount:
+              idHold: "9988"
+              totalAmount:
                 amount: "120.50"
                 currency: "EUR"
       responses:
         '201':
           description: Order created, pending payment.
+          headers:
+            Location:
+              description: URI of the created order resource.
+              schema:
+                type: string
+                example: "/api/v1/orders/12345"
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrderResponse'
               example:
-                id_order: "12345"
+                idOrder: "12345"
                 status: "PENDING"
-                created_at: "2026-11-14T12:34:00Z"
-                payment_url: "https://checkout.stripe.com/pay/cs_test_12345"
+                createdAt: "2026-11-14T12:34:00Z"
+                paymentUrl: "https://checkout.stripe.com/pay/cs_test_12345"
         '404':
           description: Hold not found.
           content:
@@ -263,7 +365,7 @@ paths:
                 title: "Hold Not Found"
                 status: 404
                 detail: "Hold 9988 does not exist."
-                instance: "/orders"
+                instance: "/api/v1/orders"
                 code: "hold_not_found"
         '409':
           description: Conflict - The Hold has expired or Price Mismatch.
@@ -276,7 +378,7 @@ paths:
                 title: "Price Mismatch"
                 status: 409
                 detail: "The provided total amount does not match the current calculated price."
-                instance: "/orders"
+                instance: "/api/v1/orders"
                 code: "price_mismatch"
         '400':
           description: Malformed request JSON structure or invalid types.
@@ -289,7 +391,7 @@ paths:
                 title: "Bad Request"
                 status: 400
                 detail: "Malformed JSON request."
-                instance: "/orders"
+                instance: "/api/v1/orders"
                 code: "bad_request"
         '422':
           description: Unprocessable Content - Semantic validation failed.
@@ -301,11 +403,11 @@ paths:
                 type: "http://localhost:8081/errors/validation-failed"
                 title: "Validation Failed"
                 status: 422
-                detail: "Invalid total_amount format."
-                instance: "/orders"
+                detail: "Invalid totalAmount format."
+                instance: "/api/v1/orders"
                 code: "validation_failed"
                 errors:
-                  - field: "total_amount.amount"
+                  - field: "totalAmount.amount"
                     code: "invalid_format"
                     detail: "The amount must be a valid decimal string."
         '500':
@@ -319,7 +421,7 @@ paths:
                 title: "Internal Server Error"
                 status: 500
                 detail: "An unexpected internal error occurred."
-                instance: "/orders"
+                instance: "/api/v1/orders"
                 code: "internal_server_error"
 
 components:
@@ -347,105 +449,97 @@ components:
       type: object
       description: Single seat for a specific event.
       required:
-        - id_seat
-        - id_event
-        - id_sector
-        - seat_label
+        - idSeat
+        - idEvent
+        - idSector
+        - seatLabel
         - status
       properties:
-        id_seat:
+        idSeat:
           type: string
           description: Globally unique identifier of the seat.
-        id_event:
+        idEvent:
           type: string
           description: ID of the event.
-        id_sector:
+        idSector:
           type: string
           description: ID of the belonging sector.
-        seat_label:
+        seatLabel:
           type: string
           description: Label of the seat on the map.
         status:
           type: string
-          enum: [FREE, HELD, SOLD]
+          enum: [ FREE, HELD, SOLD ]
           description: Current status of the seat.
-          
+
     HoldRequest:
       type: object
       description: Body for the seat block request.
       required:
-        - id_user
         - seats
       additionalProperties: false
       properties:
-        id_user:
-          type: string
-          description: ID of the user performing the operation.
         seats:
           type: array
-          description: Array of unique id_seat to block.
+          description: Array of unique idSeat to block.
           items:
             type: string
-          
+
     HoldResponse:
       type: object
       description: Block confirmation response.
       required:
-        - id_hold
-        - expiration_timestamp
+        - idHold
+        - expirationTimestamp
         - seats
       properties:
-        id_hold:
+        idHold:
           type: string
           description: ID of the generated temporary block.
-        expiration_timestamp:
+        expirationTimestamp:
           type: string
           format: date-time
           description: Absolute timestamp when the block will expire.
         seats:
           type: array
-          description: Array of unique id_seat currently blocked.
+          description: Array of unique idSeat currently blocked.
           items:
             type: string
-          
+
     OrderRequest:
       type: object
       description: Body to convert a Hold into an Order.
       required:
-        - id_hold
-        - id_user
-        - total_amount
+        - idHold
+        - totalAmount
       additionalProperties: false
       properties:
-        id_hold:
+        idHold:
           type: string
           description: ID of the previously generated Hold.
-        id_user:
-          type: string
-          description: ID of the purchasing user.
-        total_amount:
+        totalAmount:
           $ref: '#/components/schemas/Money'
-          
+
     OrderResponse:
       type: object
       description: Order creation response.
       required:
-        - id_order
+        - idOrder
         - status
-        - created_at
+        - createdAt
       properties:
-        id_order:
+        idOrder:
           type: string
           description: ID of the new order.
         status:
           type: string
-          enum: [PENDING, COMPLETED, FAILED]
+          enum: [ PENDING, COMPLETED, FAILED ]
           description: Order status.
-        created_at:
+        createdAt:
           type: string
           format: date-time
           description: Creation timestamp.
-        payment_url:
+        paymentUrl:
           type: string
           description: URL of the external gateway to redirect the user to.
 
@@ -457,6 +551,8 @@ components:
         - title
         - status
         - detail
+        - instance
+        - code
       properties:
         type:
           type: string
